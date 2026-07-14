@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { addDays, format, parseISO, startOfWeek } from "date-fns";
 import Header from "./Header";
 import ViewToggle from "./ViewToggle";
+import WeekStrip from "./WeekStrip";
 import ListView from "./ListView";
 import CalendarView from "./CalendarView";
 import AddTaskModal from "./AddTaskModal";
@@ -11,11 +13,29 @@ import FAB from "./FAB";
 import { useTasks } from "@/hooks/useTasks";
 import { useAggressiveNagging } from "@/hooks/useAggressiveNagging";
 import { usingSupabase } from "@/lib/supabase";
+import { todayStr } from "@/lib/dates";
 import type { ViewMode } from "@/lib/types";
 
 export default function Dashboard() {
-  const { todayTasks, loading, streak, progress, addTask, toggleTask, deleteTask } =
-    useTasks();
+  const [selectedDate, setSelectedDate] = useState(todayStr());
+
+  // The visible week (Mon–Sun) around the selected date. Recurring tasks
+  // materialize through the end of this week so it's fully plannable.
+  const weekDays = useMemo(() => {
+    const start = startOfWeek(parseISO(selectedDate), { weekStartsOn: 1 });
+    return Array.from({ length: 7 }, (_, i) => format(addDays(start, i), "yyyy-MM-dd"));
+  }, [selectedDate]);
+
+  const {
+    todayTasks,
+    tasksOn,
+    loading,
+    streak,
+    progress,
+    addTask,
+    toggleTask,
+    deleteTask,
+  } = useTasks(weekDays[6]);
   useAggressiveNagging(todayTasks);
 
   const [view, setView] = useState<ViewMode>("list");
@@ -32,34 +52,63 @@ export default function Dashboard() {
         <motion.div
           animate={{ opacity: [0.4, 1, 0.4] }}
           transition={{ duration: 1.4, repeat: Infinity }}
-          className="text-sm font-medium tracking-widest text-muted"
+          className="text-xs font-medium tracking-[0.2em] text-muted"
         >
-          LOADING YOUR DAY…
+          LOADING YOUR WEEK…
         </motion.div>
       </div>
     );
   }
 
+  const dayTasks = tasksOn(selectedDate);
+
   return (
-    <div className="min-h-screen pb-28">
-      <Header streak={streak} progress={progress} />
+    <div className="min-h-screen pb-24">
+      <Header
+        streak={streak}
+        progress={progress}
+        doneCount={todayTasks.filter((t) => t.is_completed).length}
+        totalCount={todayTasks.length}
+      />
 
-      <ViewToggle view={view} onChange={setView} />
+      {/* Week strip + view toggle */}
+      <div className="mx-auto mt-6 flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
+        <WeekStrip
+          weekDays={weekDays}
+          selectedDate={selectedDate}
+          onSelect={setSelectedDate}
+          tasksOn={tasksOn}
+        />
+        <ViewToggle view={view} onChange={setView} />
+      </div>
 
-      <main className="mx-auto mt-8 w-full max-w-3xl px-4">
+      <main className="mx-auto mt-6 w-full max-w-5xl px-4 sm:px-6">
         {/* Crossfade between views */}
         <AnimatePresence mode="wait">
           <motion.div
-            key={view}
-            initial={{ opacity: 0, y: 10 }}
+            key={view === "list" ? `list-${selectedDate}` : "week"}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.22, ease: "easeOut" }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
           >
             {view === "list" ? (
-              <ListView tasks={todayTasks} onToggle={toggleTask} onDelete={deleteTask} />
+              <div className="mx-auto max-w-2xl">
+                <ListView
+                  tasks={dayTasks}
+                  selectedDate={selectedDate}
+                  onToggle={toggleTask}
+                  onDelete={deleteTask}
+                />
+              </div>
             ) : (
-              <CalendarView tasks={todayTasks} onToggle={toggleTask} />
+              <CalendarView
+                weekDays={weekDays}
+                selectedDate={selectedDate}
+                onSelectDate={setSelectedDate}
+                tasksOn={tasksOn}
+                onToggle={toggleTask}
+              />
             )}
           </motion.div>
         </AnimatePresence>
@@ -75,6 +124,7 @@ export default function Dashboard() {
       <FAB onClick={() => setModalOpen(true)} />
       <AddTaskModal
         open={modalOpen}
+        defaultDate={selectedDate}
         onClose={() => setModalOpen(false)}
         onSubmit={addTask}
       />

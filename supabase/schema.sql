@@ -15,8 +15,12 @@ create table if not exists public.tasks (
   due_date         date not null default current_date,
   time_slot_start  time,
   time_slot_end    time,
-  -- 'daily' | 'weekdays' | 'weekly' | null (one-off)
-  recurrence_rule  text check (recurrence_rule in ('daily', 'weekdays', 'weekly') or recurrence_rule is null),
+  -- 'daily' | 'weekdays' | 'weekly' | 'days:1,3' (Mon+Wed; 0=Sun..6=Sat) | null
+  recurrence_rule  text check (
+    recurrence_rule is null
+    or recurrence_rule in ('daily', 'weekdays', 'weekly')
+    or recurrence_rule like 'days:%'
+  ),
   -- Only meaningful for type = 'work'. Routine tasks never roll over.
   allow_rollover   boolean not null default false,
   created_at       timestamptz not null default now()

@@ -3,26 +3,46 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Briefcase, Repeat, X } from "lucide-react";
+import { parseISO } from "date-fns";
 import { todayStr } from "@/lib/dates";
-import type { NewTask, RecurrenceRule, TaskType } from "@/lib/types";
+import { makeDaysRule } from "@/lib/recurrence";
+import type { NewTask, TaskType } from "@/lib/types";
+
+type RepeatChoice = "never" | "daily" | "weekdays" | "custom";
 
 interface AddTaskModalProps {
   open: boolean;
+  /** The date selected in the dashboard — new tasks default to it. */
+  defaultDate: string;
   onClose: () => void;
   onSubmit: (task: NewTask) => Promise<void>;
 }
 
 const inputCls =
-  "w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm outline-none transition-colors placeholder:text-muted/50 focus:border-neon/50 focus:bg-white/[0.06]";
+  "w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm outline-none transition-colors placeholder:text-muted/50 focus:border-neon/40 focus:bg-white/[0.06]";
 
-export default function AddTaskModal({ open, onClose, onSubmit }: AddTaskModalProps) {
+const labelCls = "text-[11px] font-medium uppercase tracking-wider text-muted";
+
+// Monday-first picker; values are JS getDay() (0=Sun..6=Sat).
+const WEEKDAYS = [
+  { value: 1, label: "M" },
+  { value: 2, label: "T" },
+  { value: 3, label: "W" },
+  { value: 4, label: "T" },
+  { value: 5, label: "F" },
+  { value: 6, label: "S" },
+  { value: 0, label: "S" },
+];
+
+export default function AddTaskModal({ open, defaultDate, onClose, onSubmit }: AddTaskModalProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [type, setType] = useState<TaskType>("routine");
-  const [dueDate, setDueDate] = useState(todayStr());
+  const [dueDate, setDueDate] = useState(defaultDate);
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
-  const [recurrence, setRecurrence] = useState<RecurrenceRule>(null);
+  const [repeat, setRepeat] = useState<RepeatChoice>("never");
+  const [customDays, setCustomDays] = useState<number[]>([]);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -32,13 +52,14 @@ export default function AddTaskModal({ open, onClose, onSubmit }: AddTaskModalPr
       setTitle("");
       setDescription("");
       setType("routine");
-      setDueDate(todayStr());
+      setDueDate(defaultDate || todayStr());
       setStart("");
       setEnd("");
-      setRecurrence(null);
+      setRepeat("never");
+      setCustomDays([parseISO(defaultDate || todayStr()).getDay()]);
       setError("");
     }
-  }, [open]);
+  }, [open, defaultDate]);
 
   // Esc to close.
   useEffect(() => {
@@ -47,6 +68,11 @@ export default function AddTaskModal({ open, onClose, onSubmit }: AddTaskModalPr
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
+
+  const toggleDay = (d: number) =>
+    setCustomDays((prev) =>
+      prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d],
+    );
 
   const submit = async () => {
     if (!title.trim()) {
@@ -57,6 +83,17 @@ export default function AddTaskModal({ open, onClose, onSubmit }: AddTaskModalPr
       setError("End time must be after the start time.");
       return;
     }
+    if (repeat === "custom" && customDays.length === 0) {
+      setError("Pick at least one day to repeat on.");
+      return;
+    }
+    const recurrence_rule =
+      repeat === "never"
+        ? null
+        : repeat === "custom"
+          ? makeDaysRule(customDays)
+          : repeat;
+
     setSaving(true);
     try {
       await onSubmit({
@@ -67,7 +104,7 @@ export default function AddTaskModal({ open, onClose, onSubmit }: AddTaskModalPr
         due_date: dueDate,
         time_slot_start: start || null,
         time_slot_end: end || null,
-        recurrence_rule: recurrence,
+        recurrence_rule,
         allow_rollover: type === "work", // work rolls over; routine never does
       });
       onClose();
@@ -94,10 +131,10 @@ export default function AddTaskModal({ open, onClose, onSubmit }: AddTaskModalPr
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", stiffness: 320, damping: 34 }}
-            className="glass fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col gap-5 overflow-y-auto rounded-l-3xl !bg-[#0c0c12]/95 p-7"
+            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col gap-5 overflow-y-auto border-l border-white/10 bg-[#0b0b10] p-7"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold tracking-tight">New task</h2>
+              <h2 className="text-lg font-semibold tracking-tight">New task</h2>
               <button
                 onClick={onClose}
                 aria-label="Close"
@@ -121,8 +158,8 @@ export default function AddTaskModal({ open, onClose, onSubmit }: AddTaskModalPr
                   className={`rounded-xl border p-3 text-left transition-all ${
                     type === id
                       ? id === "routine"
-                        ? "border-ice/60 bg-ice/10"
-                        : "border-grape/60 bg-grape/10"
+                        ? "border-ice/50 bg-ice/[0.07]"
+                        : "border-grape/50 bg-grape/[0.08]"
                       : "border-white/10 bg-white/[0.03] hover:border-white/20"
                   }`}
                 >
@@ -152,18 +189,24 @@ export default function AddTaskModal({ open, onClose, onSubmit }: AddTaskModalPr
                 className={`${inputCls} resize-none`}
               />
 
-              <label className="text-xs font-medium uppercase tracking-wider text-muted">
+              <label className={labelCls}>
                 Date
                 <input
                   type="date"
                   value={dueDate}
-                  onChange={(e) => setDueDate(e.target.value)}
+                  onChange={(e) => {
+                    setDueDate(e.target.value);
+                    if (e.target.value)
+                      setCustomDays((prev) =>
+                        prev.length <= 1 ? [parseISO(e.target.value).getDay()] : prev,
+                      );
+                  }}
                   className={`${inputCls} mt-1.5`}
                 />
               </label>
 
               <div className="grid grid-cols-2 gap-3">
-                <label className="text-xs font-medium uppercase tracking-wider text-muted">
+                <label className={labelCls}>
                   Starts
                   <input
                     type="time"
@@ -172,7 +215,7 @@ export default function AddTaskModal({ open, onClose, onSubmit }: AddTaskModalPr
                     className={`${inputCls} mt-1.5`}
                   />
                 </label>
-                <label className="text-xs font-medium uppercase tracking-wider text-muted">
+                <label className={labelCls}>
                   Ends
                   <input
                     type="time"
@@ -183,23 +226,61 @@ export default function AddTaskModal({ open, onClose, onSubmit }: AddTaskModalPr
                 </label>
               </div>
 
-              <label className="text-xs font-medium uppercase tracking-wider text-muted">
-                Repeats
-                <select
-                  value={recurrence ?? ""}
-                  onChange={(e) =>
-                    setRecurrence((e.target.value || null) as RecurrenceRule)
-                  }
-                  className={`${inputCls} mt-1.5 appearance-none`}
-                >
-                  <option value="">Never</option>
-                  <option value="daily">Every day</option>
-                  <option value="weekdays">Weekdays</option>
-                  <option value="weekly">Weekly</option>
-                </select>
-              </label>
+              <div>
+                <span className={labelCls}>Repeats</span>
+                <div className="mt-1.5 grid grid-cols-4 gap-1.5">
+                  {(
+                    [
+                      { id: "never", label: "Never" },
+                      { id: "daily", label: "Daily" },
+                      { id: "weekdays", label: "Mon–Fri" },
+                      { id: "custom", label: "Custom" },
+                    ] as const
+                  ).map(({ id, label }) => (
+                    <button
+                      key={id}
+                      onClick={() => setRepeat(id)}
+                      className={`rounded-lg border px-2 py-1.5 text-xs font-medium transition-colors ${
+                        repeat === id
+                          ? "border-neon/50 bg-neon/10 text-foreground"
+                          : "border-white/10 bg-white/[0.03] text-muted hover:border-white/20"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
 
-              <p className="text-xs text-muted/70">
+                {/* Specific weekday picker — e.g. class every Wed */}
+                <AnimatePresence>
+                  {repeat === "custom" && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="mt-2.5 flex gap-1.5">
+                        {WEEKDAYS.map(({ value, label }, i) => (
+                          <button
+                            key={i}
+                            onClick={() => toggleDay(value)}
+                            className={`flex size-9 items-center justify-center rounded-full border text-xs font-semibold transition-colors ${
+                              customDays.includes(value)
+                                ? "border-neon/60 bg-neon/15 text-neon"
+                                : "border-white/10 bg-white/[0.03] text-muted hover:border-white/25"
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              <p className="text-xs leading-relaxed text-muted/70">
                 {type === "work"
                   ? "Work tasks automatically roll over to today if left incomplete at midnight."
                   : "Routine tasks never roll over — missing one breaks your streak."}
@@ -209,11 +290,10 @@ export default function AddTaskModal({ open, onClose, onSubmit }: AddTaskModalPr
             </div>
 
             <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.97 }}
+              whileTap={{ scale: 0.98 }}
               onClick={submit}
               disabled={saving}
-              className="mt-auto rounded-xl bg-gradient-to-r from-neon to-ice py-3 font-bold text-black shadow-[0_0_24px_rgba(45,255,143,0.35)] transition-opacity disabled:opacity-50"
+              className="mt-auto rounded-xl bg-neon py-3 font-semibold text-black transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {saving ? "Saving…" : "Add task"}
             </motion.button>

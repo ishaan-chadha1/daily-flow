@@ -10,29 +10,29 @@ interface ViewToggleProps {
 }
 
 const OPTIONS: { id: ViewMode; label: string; icon: typeof List }[] = [
-  { id: "list", label: "List", icon: List },
-  { id: "calendar", label: "Calendar", icon: CalendarDays },
+  { id: "list", label: "Day", icon: List },
+  { id: "calendar", label: "Week", icon: CalendarDays },
 ];
 
 /** Pill toggle with a spring-loaded sliding highlight (shared layoutId). */
 export default function ViewToggle({ view, onChange }: ViewToggleProps) {
   return (
-    <div className="glass mx-auto mt-8 flex w-fit rounded-full p-1">
+    <div className="glass flex w-fit shrink-0 rounded-full p-1">
       {OPTIONS.map(({ id, label, icon: Icon }) => {
         const active = view === id;
         return (
           <button
             key={id}
             onClick={() => onChange(id)}
-            className={`relative flex items-center gap-2 rounded-full px-5 py-2 text-sm font-medium transition-colors ${
-              active ? "text-black" : "text-muted hover:text-foreground"
+            className={`relative flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+              active ? "text-foreground" : "text-muted hover:text-foreground"
             }`}
           >
             {active && (
               <motion.span
                 layoutId="view-pill"
                 transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                className="absolute inset-0 rounded-full bg-gradient-to-r from-neon to-ice shadow-[0_0_18px_rgba(45,255,143,0.35)]"
+                className="absolute inset-0 rounded-full border border-white/10 bg-white/10"
               />
             )}
             <Icon className="relative z-10 size-4" />

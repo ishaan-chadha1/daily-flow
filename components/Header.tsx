@@ -9,72 +9,77 @@ interface HeaderProps {
   streak: number;
   /** 0..1 fraction of today's tasks completed */
   progress: number;
+  doneCount: number;
+  totalCount: number;
 }
 
-export default function Header({ streak, progress }: HeaderProps) {
+export default function Header({ streak, progress, doneCount, totalCount }: HeaderProps) {
   const pct = Math.round(progress * 100);
 
   return (
-    <header className="mx-auto w-full max-w-3xl px-4 pt-10">
-      <div className="flex items-end justify-between gap-4">
+    <header className="mx-auto w-full max-w-5xl px-4 pt-8 sm:px-6">
+      <div className="flex items-center justify-between gap-4">
         <div>
           <motion.h1
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            className="text-3xl font-bold tracking-tight sm:text-4xl"
+            className="text-2xl font-semibold tracking-tight"
           >
             {greetingForNow()}.
           </motion.h1>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-0.5 text-sm text-muted">
             {format(new Date(), "EEEE, MMMM d")}
+            {totalCount > 0 && (
+              <span className="text-muted/70">
+                {" "}
+                · {doneCount} of {totalCount} done today
+              </span>
+            )}
           </p>
         </div>
 
-        {/* Fiery streak counter */}
+        {/* Streak chip */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
+          initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="glass flex items-center gap-3 rounded-2xl px-4 py-3"
+          className="glass flex items-center gap-2.5 rounded-xl px-3.5 py-2"
+          title="Consecutive days with every routine task completed"
         >
           <motion.span
-            animate={{ scale: [1, 1.18, 1], rotate: [0, -4, 3, 0] }}
-            transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-            className="drop-shadow-[0_0_12px_rgba(255,176,32,0.8)]"
+            animate={{ scale: [1, 1.08, 1] }}
+            transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
           >
-            <Flame className="size-7 fill-ember/40 text-ember" />
+            <Flame className="size-5 fill-ember/30 text-ember" />
           </motion.span>
-          <div className="leading-tight">
-            <motion.div
+          <div className="leading-none">
+            <motion.span
               key={streak}
-              initial={{ scale: 1.4, color: "var(--ember)" }}
-              animate={{ scale: 1, color: "var(--foreground)" }}
-              className="text-2xl font-bold tabular-nums"
+              initial={{ scale: 1.3 }}
+              animate={{ scale: 1 }}
+              className="align-middle text-lg font-bold tabular-nums"
             >
               {streak}
-            </motion.div>
-            <div className="text-[10px] font-medium uppercase tracking-widest text-muted">
+            </motion.span>
+            <span className="ml-1.5 align-middle text-[11px] font-medium uppercase tracking-wider text-muted">
               day streak
-            </div>
+            </span>
           </div>
         </motion.div>
       </div>
 
       {/* Daily progress bar */}
-      <div className="mt-6">
-        <div className="mb-1.5 flex items-center justify-between text-xs text-muted">
-          <span className="font-medium uppercase tracking-wider">
-            Today&apos;s progress
-          </span>
-          <span className="font-mono tabular-nums">{pct}%</span>
-        </div>
-        <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
+      <div className="mt-5 flex items-center gap-3">
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
           <motion.div
             initial={{ width: 0 }}
             animate={{ width: `${pct}%` }}
             transition={{ type: "spring", stiffness: 90, damping: 20 }}
-            className="h-full rounded-full bg-gradient-to-r from-ice to-neon shadow-[0_0_12px_rgba(45,255,143,0.5)]"
+            className="h-full rounded-full bg-gradient-to-r from-ice to-neon"
           />
         </div>
+        <span className="w-9 text-right font-medium tabular-nums text-xs text-muted">
+          {pct}%
+        </span>
       </div>
     </header>
   );

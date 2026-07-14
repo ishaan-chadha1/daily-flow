@@ -1,5 +1,9 @@
 export type TaskType = "routine" | "work";
-export type RecurrenceRule = "daily" | "weekdays" | "weekly" | null;
+/**
+ * 'daily' | 'weekdays' | 'weekly' (same weekday as the original task)
+ * | 'days:1,3' (specific weekdays, 0=Sun..6=Sat) | null (one-off)
+ */
+export type RecurrenceRule = string | null;
 export type ViewMode = "list" | "calendar";
 
 export interface Task {

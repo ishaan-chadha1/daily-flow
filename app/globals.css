@@ -7,12 +7,12 @@
   --panel: rgba(255, 255, 255, 0.045);
   --panel-border: rgba(255, 255, 255, 0.08);
 
-  /* Electric accents */
-  --neon: #2dff8f;      /* completed / success */
-  --crimson: #ff3355;   /* overdue / nagging */
-  --ice: #22d3ee;       /* routine tasks */
-  --grape: #8b5cf6;     /* work tasks */
-  --ember: #ffb020;     /* streak flame */
+  /* Accents — saturated but not radioactive */
+  --neon: #34d399;      /* completed / success */
+  --crimson: #f43f5e;   /* overdue / nagging */
+  --ice: #38bdf8;       /* routine tasks */
+  --grape: #a78bfa;     /* work tasks */
+  --ember: #fbbf24;     /* streak flame */
 }
 
 @theme inline {
@@ -34,8 +34,8 @@ body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   /* Subtle ambient glow so the dark mode isn't flat black */
   background-image:
-    radial-gradient(1000px 500px at 80% -10%, rgba(139, 92, 246, 0.09), transparent 60%),
-    radial-gradient(800px 400px at 10% 110%, rgba(34, 211, 238, 0.06), transparent 60%);
+    radial-gradient(1000px 500px at 80% -10%, rgba(139, 92, 246, 0.05), transparent 60%),
+    radial-gradient(800px 400px at 10% 110%, rgba(56, 189, 248, 0.04), transparent 60%);
   background-attachment: fixed;
 }
 
@@ -48,7 +48,7 @@ body {
 }
 
 ::selection {
-  background: rgba(45, 255, 143, 0.3);
+  background: rgba(52, 211, 153, 0.3);
 }
 
 ::-webkit-scrollbar {

@@ -12,6 +12,7 @@ export interface TaskStore {
   insert(task: NewTask): Promise<Task>;
   update(id: string, patch: Partial<Task>): Promise<void>;
   remove(id: string): Promise<void>;
+  removeMany(ids: string[]): Promise<void>;
 }
 
 function normalize(task: Task): Task {
@@ -21,6 +22,7 @@ function normalize(task: Task): Task {
     time_slot_start: normalizeTime(task.time_slot_start),
     time_slot_end: normalizeTime(task.time_slot_end),
     recurrence_rule: task.recurrence_rule ?? null,
+    skipped: task.skipped ?? false,
   };
 }
 
@@ -53,6 +55,11 @@ const supabaseStore: TaskStore = {
     const { error } = await supabase!.from("tasks").delete().eq("id", id);
     if (error) throw error;
   },
+  async removeMany(ids) {
+    if (ids.length === 0) return;
+    const { error } = await supabase!.from("tasks").delete().in("id", ids);
+    if (error) throw error;
+  },
 };
 
 /* -------------------------------- localStorage --------------------------- */
@@ -62,10 +69,13 @@ const LS_SEEDED_KEY = "daily-flow:seeded";
 
 function seedTasks(): Task[] {
   const today = todayStr();
-  const mk = (t: Omit<NewTask, "description"> & { description?: string }): Task => ({
+  const mk = (
+    t: Omit<NewTask, "description" | "skipped"> & { description?: string },
+  ): Task => ({
     id: crypto.randomUUID(),
     created_at: new Date().toISOString(),
     description: t.description ?? null,
+    skipped: false,
     ...t,
   });
   return [
@@ -156,6 +166,10 @@ const localStore: TaskStore = {
   },
   async remove(id) {
     writeLocal(readLocal().filter((t) => t.id !== id));
+  },
+  async removeMany(ids) {
+    const set = new Set(ids);
+    writeLocal(readLocal().filter((t) => !set.has(t.id)));
   },
 };
 

@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Flame } from "lucide-react";
 import { format } from "date-fns";
 import { greetingForNow } from "@/lib/dates";
+import BoardMenu from "./BoardMenu";
 
 interface HeaderProps {
   streak: number;
@@ -11,9 +12,23 @@ interface HeaderProps {
   progress: number;
   doneCount: number;
   totalCount: number;
+  /** Counts across the whole board (all dates), for the bulk actions menu. */
+  allCompletedCount: number;
+  allCount: number;
+  onClearCompleted: () => void;
+  onWipeAll: () => void;
 }
 
-export default function Header({ streak, progress, doneCount, totalCount }: HeaderProps) {
+export default function Header({
+  streak,
+  progress,
+  doneCount,
+  totalCount,
+  allCompletedCount,
+  allCount,
+  onClearCompleted,
+  onWipeAll,
+}: HeaderProps) {
   const pct = Math.round(progress * 100);
 
   return (
@@ -38,6 +53,7 @@ export default function Header({ streak, progress, doneCount, totalCount }: Head
           </p>
         </div>
 
+        <div className="flex items-center gap-2">
         {/* Streak chip */}
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
@@ -65,6 +81,14 @@ export default function Header({ streak, progress, doneCount, totalCount }: Head
             </span>
           </div>
         </motion.div>
+
+        <BoardMenu
+          completedCount={allCompletedCount}
+          totalCount={allCount}
+          onClearCompleted={onClearCompleted}
+          onWipeAll={onWipeAll}
+        />
+        </div>
       </div>
 
       {/* Daily progress bar */}

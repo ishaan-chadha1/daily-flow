@@ -14,7 +14,10 @@ import type { Task } from "./types";
  */
 export function calcRoutineStreak(tasks: Task[]): number {
   const today = todayStr();
-  const routines = tasks.filter((t) => t.type === "routine" && t.due_date <= today);
+  // Skipped days are tombstones — they neither break nor extend the streak.
+  const routines = tasks.filter(
+    (t) => t.type === "routine" && !t.skipped && t.due_date <= today,
+  );
   if (routines.length === 0) return 0;
 
   const byDate = new Map<string, Task[]>();

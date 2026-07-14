@@ -97,34 +97,60 @@ export function useTasks(horizon: string) {
     await store.update(id, { is_completed: next });
   }, []);
 
-  const deleteTask = useCallback(async (id: string) => {
-    setTasks((prev) => prev.filter((t) => t.id !== id));
-    await store.remove(id);
-  }, []);
+  /**
+   * Remove a single task. For a recurring instance this marks the row
+   * skipped (a tombstone) instead of deleting it — otherwise the
+   * recurrence generator would just recreate the "missing" day on the
+   * next load. One-off tasks are really deleted.
+   */
+  const deleteTask = useCallback(
+    async (id: string) => {
+      const target = tasks.find((t) => t.id === id);
+      if (!target) return;
+      if (target.recurrence_rule) {
+        setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, skipped: true } : t)));
+        await store.update(id, { skipped: true });
+      } else {
+        setTasks((prev) => prev.filter((t) => t.id !== id));
+        await store.remove(id);
+      }
+    },
+    [tasks],
+  );
 
-  /** Delete every instance of a recurring series (or just the one task). */
+  /** Wipe every instance of a recurring series — past, today, and future. */
   const deleteSeries = useCallback(
     async (id: string) => {
       const target = tasks.find((t) => t.id === id);
       if (!target) return;
       const victims = target.recurrence_rule
-        ? tasks.filter(
-            (t) =>
-              t.recurrence_rule === target.recurrence_rule &&
-              t.title === target.title &&
-              t.type === target.type,
-          )
+        ? tasks.filter((t) => t.title === target.title && t.type === target.type)
         : [target];
-      setTasks((prev) => prev.filter((t) => !victims.some((v) => v.id === t.id)));
-      for (const v of victims) await store.remove(v.id);
+      const ids = victims.map((v) => v.id);
+      setTasks((prev) => prev.filter((t) => !ids.includes(t.id)));
+      await store.removeMany(ids);
     },
     [tasks],
   );
 
+  /** Delete every completed task, everywhere. */
+  const clearCompleted = useCallback(async () => {
+    const ids = tasks.filter((t) => t.is_completed).map((t) => t.id);
+    setTasks((prev) => prev.filter((t) => !t.is_completed));
+    await store.removeMany(ids);
+  }, [tasks]);
+
+  /** Nuke the whole board. */
+  const wipeAll = useCallback(async () => {
+    const ids = tasks.map((t) => t.id);
+    setTasks([]);
+    await store.removeMany(ids);
+  }, [tasks]);
+
   const tasksOn = useCallback(
     (date: string) =>
       tasks
-        .filter((t) => t.due_date === date)
+        .filter((t) => t.due_date === date && !t.skipped)
         .sort((a, b) =>
           (a.time_slot_start ?? "99").localeCompare(b.time_slot_start ?? "99"),
         ),
@@ -151,5 +177,7 @@ export function useTasks(horizon: string) {
     toggleTask,
     deleteTask,
     deleteSeries,
+    clearCompleted,
+    wipeAll,
   };
 }

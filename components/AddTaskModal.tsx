@@ -106,6 +106,7 @@ export default function AddTaskModal({ open, defaultDate, onClose, onSubmit }: A
         time_slot_end: end || null,
         recurrence_rule,
         allow_rollover: type === "work", // work rolls over; routine never does
+        skipped: false,
       });
       onClose();
     } catch {

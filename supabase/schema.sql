@@ -23,6 +23,9 @@ create table if not exists public.tasks (
   ),
   -- Only meaningful for type = 'work'. Routine tasks never roll over.
   allow_rollover   boolean not null default false,
+  -- A removed single day of a recurring task (tombstone: hidden in the UI,
+  -- kept in the table so the recurrence generator doesn't recreate it).
+  skipped          boolean not null default false,
   created_at       timestamptz not null default now()
 );
 

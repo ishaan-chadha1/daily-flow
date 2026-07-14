@@ -11,6 +11,7 @@ interface ListViewProps {
   selectedDate: string;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
+  onDeleteSeries: (id: string) => void;
 }
 
 const GROUPS = [
@@ -20,7 +21,13 @@ const GROUPS = [
 ] as const;
 
 /** Distraction-free checklist for one day, grouped by time of day. */
-export default function ListView({ tasks, selectedDate, onToggle, onDelete }: ListViewProps) {
+export default function ListView({
+  tasks,
+  selectedDate,
+  onToggle,
+  onDelete,
+  onDeleteSeries,
+}: ListViewProps) {
   const grouped = GROUPS.map((g) => ({
     ...g,
     tasks: tasks.filter((t) => {
@@ -62,7 +69,13 @@ export default function ListView({ tasks, selectedDate, onToggle, onDelete }: Li
           <div className="flex flex-col gap-2">
             <AnimatePresence mode="popLayout">
               {sectionTasks.map((task) => (
-                <TaskCard key={task.id} task={task} onToggle={onToggle} onDelete={onDelete} />
+                <TaskCard
+                  key={task.id}
+                  task={task}
+                  onToggle={onToggle}
+                  onDelete={onDelete}
+                  onDeleteSeries={onDeleteSeries}
+                />
               ))}
             </AnimatePresence>
           </div>

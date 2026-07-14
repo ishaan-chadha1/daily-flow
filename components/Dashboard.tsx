@@ -27,6 +27,7 @@ export default function Dashboard() {
   }, [selectedDate]);
 
   const {
+    tasks,
     todayTasks,
     tasksOn,
     loading,
@@ -35,6 +36,9 @@ export default function Dashboard() {
     addTask,
     toggleTask,
     deleteTask,
+    deleteSeries,
+    clearCompleted,
+    wipeAll,
   } = useTasks(weekDays[6]);
   useAggressiveNagging(todayTasks);
 
@@ -69,6 +73,10 @@ export default function Dashboard() {
         progress={progress}
         doneCount={todayTasks.filter((t) => t.is_completed).length}
         totalCount={todayTasks.length}
+        allCompletedCount={tasks.filter((t) => t.is_completed && !t.skipped).length}
+        allCount={tasks.filter((t) => !t.skipped).length}
+        onClearCompleted={clearCompleted}
+        onWipeAll={wipeAll}
       />
 
       {/* Week strip + view toggle */}
@@ -99,6 +107,7 @@ export default function Dashboard() {
                   selectedDate={selectedDate}
                   onToggle={toggleTask}
                   onDelete={deleteTask}
+                  onDeleteSeries={deleteSeries}
                 />
               </div>
             ) : (

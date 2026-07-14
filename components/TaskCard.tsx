@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Trash2 } from "lucide-react";
 import { parseISO } from "date-fns";
@@ -17,12 +18,16 @@ export function isOverdue(task: Task, nowMins: number = minutesNow()): boolean {
 interface TaskCardProps {
   task: Task;
   onToggle: (id: string) => void;
+  /** Removes just this task (recurring instances become skip-tombstones). */
   onDelete: (id: string) => void;
+  /** Wipes every instance of the recurring series. */
+  onDeleteSeries: (id: string) => void;
 }
 
-export default function TaskCard({ task, onToggle, onDelete }: TaskCardProps) {
+export default function TaskCard({ task, onToggle, onDelete, onDeleteSeries }: TaskCardProps) {
   const overdue = isOverdue(task);
   const repeat = recurrenceLabel(task.recurrence_rule, parseISO(task.due_date));
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <motion.div
@@ -113,13 +118,55 @@ export default function TaskCard({ task, onToggle, onDelete }: TaskCardProps) {
         </div>
       </div>
 
-      <button
-        onClick={() => onDelete(task.id)}
-        aria-label="Delete task"
-        className="shrink-0 rounded-lg p-1.5 text-muted/40 opacity-0 transition-all hover:bg-crimson/15 hover:text-crimson group-hover:opacity-100"
-      >
-        <Trash2 className="size-4" />
-      </button>
+      {/* Delete: one-off tasks delete directly; recurring tasks get a
+          choice between removing just this day or the whole series. */}
+      <div className="relative shrink-0">
+        <button
+          onClick={() =>
+            task.recurrence_rule ? setMenuOpen((o) => !o) : onDelete(task.id)
+          }
+          aria-label="Delete task"
+          className={`rounded-lg p-1.5 text-muted/40 transition-all hover:bg-crimson/15 hover:text-crimson group-hover:opacity-100 ${
+            menuOpen ? "bg-crimson/15 text-crimson opacity-100" : "opacity-0"
+          }`}
+        >
+          <Trash2 className="size-4" />
+        </button>
+
+        <AnimatePresence>
+          {menuOpen && (
+            <>
+              <div className="fixed inset-0 z-30" onClick={() => setMenuOpen(false)} />
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95, y: -4 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95, y: -4 }}
+                transition={{ duration: 0.12 }}
+                className="absolute right-0 top-full z-40 mt-1 w-44 overflow-hidden rounded-xl border border-white/10 bg-[#131318] py-1 shadow-xl"
+              >
+                <button
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onDelete(task.id);
+                  }}
+                  className="block w-full px-3.5 py-2 text-left text-[13px] text-foreground transition-colors hover:bg-white/[0.06]"
+                >
+                  Remove just this day
+                </button>
+                <button
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onDeleteSeries(task.id);
+                  }}
+                  className="block w-full px-3.5 py-2 text-left text-[13px] font-medium text-crimson transition-colors hover:bg-crimson/10"
+                >
+                  Delete entire series
+                </button>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+      </div>
     </motion.div>
   );
 }

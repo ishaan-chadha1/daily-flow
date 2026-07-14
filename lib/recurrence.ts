@@ -84,6 +84,7 @@ export function missingRecurringInstances(
         time_slot_end: template.time_slot_end,
         recurrence_rule: template.recurrence_rule,
         allow_rollover: template.allow_rollover,
+        skipped: false,
       });
     }
   }

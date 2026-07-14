@@ -19,6 +19,8 @@ export interface Task {
   time_slot_end: string | null;
   recurrence_rule: RecurrenceRule;
   allow_rollover: boolean;
+  /** True = this single day of a recurring task was removed (tombstone). */
+  skipped: boolean;
   created_at: string;
 }
 

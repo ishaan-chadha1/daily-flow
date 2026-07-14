@@ -105,7 +105,8 @@ export default function AddTaskModal({ open, defaultDate, onClose, onSubmit }: A
         time_slot_start: start || null,
         time_slot_end: end || null,
         recurrence_rule,
-        allow_rollover: type === "work", // work rolls over; routine never does
+        // Only one-off work tasks roll over; repeating tasks own their days.
+        allow_rollover: type === "work" && recurrence_rule === null,
         skipped: false,
       });
       onClose();
@@ -283,7 +284,9 @@ export default function AddTaskModal({ open, defaultDate, onClose, onSubmit }: A
 
               <p className="text-xs leading-relaxed text-muted/70">
                 {type === "work"
-                  ? "Work tasks automatically roll over to today if left incomplete at midnight."
+                  ? repeat === "never"
+                    ? "Work tasks automatically roll over to today if left incomplete at midnight."
+                    : "Repeating tasks stay on their own days — no rollover."
                   : "Routine tasks never roll over — missing one breaks your streak."}
               </p>
 

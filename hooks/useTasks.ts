@@ -39,11 +39,14 @@ export function useTasks(horizon: string) {
           all = [...all, created];
         }
 
-        // 2. Roll incomplete work tasks forward to today.
+        // 2. Roll incomplete work tasks forward to today. Recurring tasks
+        //    never roll over — each day already gets its own instance, and
+        //    rolling them stacks phantom copies onto today.
         const rollable = all.filter(
           (t) =>
             t.type === "work" &&
             t.allow_rollover &&
+            !t.recurrence_rule &&
             !t.is_completed &&
             t.due_date < today,
         );
